@@ -174,6 +174,7 @@ body.ff header,body.ff #nav,body.ff #tut,body.ff .bfoot .row:last-child{display:
 #toast.ok{background:#18240f;border-color:#3e6a2e;color:#cfe8b8}
 #tut{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#2a2614;border-top:1px solid #6a5424;font-size:14.5px;line-height:1.35}
 #tut b{color:var(--gold)}
+@keyframes pulseGold{0%,100%{box-shadow:0 0 0 0 rgba(232,182,76,0)}50%{box-shadow:0 0 0 4px rgba(232,182,76,.45)}}#pushOn.pulse{animation:pulseGold 1.6s ease-in-out infinite}
 nav button.tutp{color:var(--gold);box-shadow:inset 0 3px 0 var(--gold);border-radius:2px}
 .nmin{width:100%;padding:7px 9px;border-radius:2px;background:#0f140e;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:16px;font-weight:700}
 .sw2{display:inline-block;width:30px;height:30px;border-radius:2px;border:2px solid var(--line);cursor:pointer;margin:2px}
@@ -866,7 +867,7 @@ const GARTER = {
 const NICKS = [{t:'boss', n:10, k:'Lord-Slayer'}, {t:'knight', n:200, k:'Knight-Killer'}, {t:'xbow', n:300, k:'Bane of Genoa'}, {t:'maa', n:300, k:'the Tin-Opener'}, {t:'spear', n:600, k:'Pike-Breaker'}, {t:'levy', n:1000, k:'the Scythe'}, {t:'all', n:3000, k:'the Butcher'}];
 const EPITAPH = ['Buried at the edge of the field. The lads said a few words, most of them rude.', 'Took a bolt meant for someone else. The someone else bought the round.', 'Will not be collecting his pay.', 'Went down fighting, which is the only way anyone here goes down.', 'His bow went to a lad from the next village.', 'Somewhere a mother will get a letter. Someone should write it.'];
 const FB = {apiKey:'AIzaSyC8t1QwGPsrX5cJ6TzwcXrVU6s4rzvFJnU', authDomain:'until-crispins-day.firebaseapp.com', projectId:'until-crispins-day', storageBucket:'until-crispins-day.firebasestorage.app', messagingSenderId:'685836725383', appId:'1:685836725383:web:11118b2daa8cd2f1eb5c22'};
-const VERSION = '2.30.2';
+const VERSION = '2.31';
 /* 2.27 launch: '' on the live site, the portal's name in a portal copy. Portal copies send nothing to us, have no sign-in and no outside links. */
 const PORTAL = window.LOOSE_PORTAL || '';
 /* the Ko-fi page for supporters, e.g. 'https://ko-fi.com/name'. The Support card stays hidden until this is filled in. */
@@ -1896,10 +1897,34 @@ function endBattle(win){
     }
     if (b.sp) { S.codex.setpieces[b.sp.id] = 1; if (!S.spFirst[N]) { S.spFirst[N] = 1; const it = dropItem(N, 2); if (it) sub += ` · ${itemName(it)}`; chron(`Won ${b.sp.n} at stage ${N}.`); gtag('event', 'set_piece', {id:b.sp.id, stage:N}); } }
     bmsg(b.sp ? b.sp.n + ' won!' : boss ? (b.ev ? 'Champion beaten!' : 'Boss defeated!') : 'Stage cleared', sub); sfx('win');
-  } else { morMove(-2); bmsg(b.camp <= 0 ? 'The camp is overrun' : b.t > battleLimit(b) ? 'Out of time' : 'Driven back', b.ev ? 'Back one event stage' : S.stage > 1 ? 'Holding the last stage you beat. Push on when ready' : 'Strengthen the company'); sfx('lose'); }
+  } else { morMove(-2); bmsg(b.camp <= 0 ? 'The camp is overrun' : b.t > battleLimit(b) ? 'Out of time' : 'Driven back', b.ev ? 'Back one event stage' : S.stage > 1 ? 'Train your archers, then press Push on' : 'Train your archers in the Company tab'); sfx('lose'); if (!b.ev) setTimeout(lossHelp, 2600); }
   if (dead.length) setTimeout(() => toast(`${dead.map(a => a.name).join(' and ')} fell in the fighting. See the Roll of Honour.`), 900);
   b.won = win;
 }
+/* 2.31: the first defeat used to look like the game had stuck: Advance unticked itself, the company dropped back a
+   stage and sat there with an unexplained Push on. Now the first time it happens (in a first campaign) the game says
+   what happened and what to do, and offers to open the Company tab. */
+function lossHelp(){
+  if (S.lossHelp || S.prestiges || $('#modal.show')) return;
+  S.lossHelp = 1; tr('lossHelp'); save();
+  sheetFn = null;
+  openSheet(`<div class="fell" style="font-size:26px">Your line broke</div><p class="ev">The French at stage ${S.stage + 1} were too much for the company as it stands. Rather than throw them at the same wall all night, the company now holds the last stage it beat, winning silver and food while you get stronger.</p><p class="ev"><b>To push on:</b> train your archers in the Company tab (food and silver), upgrade your Farms in the Camp for more food, then press <b>Push on</b> above the battlefield.</p><button class="btn gold big" data-act="losshelpgo">Show me the Company</button><button class="btn big" data-act="close" style="margin-top:8px">Later</button>`);
+}
+/* 2.31: food used to fill its store a few minutes in, with nothing said, so the farms silently stopped. The first time
+   each store fills, say so and say what to do about it. */
+function storeNudge(){
+  if (typeof S === 'undefined' || !S || !S.res) return;
+  S.capHint = S.capHint || {};
+  for (const r of ['food', 'wood', 'iron', 'feathers']) {
+    if (S.capHint[r] || S.res[r] < storeCap(r) * .999) continue;
+    S.capHint[r] = 1; tr('storeFull_' + r);
+    const open = B_('store') > 0 || S.bestEver >= 4;
+    toast(`Your ${r} store is full, so production has stopped. ${open ? 'Upgrade the Storehouse in the Camp to hold more' : 'The Storehouse opens at stage 4 to hold more'}${r === 'food' ? ', or spend food training archers' : ''}.`);
+    break;
+  }
+}
+setInterval(storeNudge, 4000);
+
 /* early on wounds heal in seconds; full 90-second wounds only from stage 50 */
 const earlyHeal = () => clamp((S.runMax - 10) / 40, .15, 1);
 function woundTime(){ return earlyHeal() * 90 * (1 - .09 * B_('surgeon')) * (R('c4') ? .5 : 1) / (S.rep ? repFx().heal : 1) / (fol('laund') ? 1.15 : 1); }
@@ -2210,7 +2235,7 @@ function battleHud(full){
   $('#bD').textContent = `Line DPS ${fmt(squadDps(N))}`;
   $('#bBar').style.width = (100 * (1 - left / Math.max(1, b.spawns.length))) + '%';
   $('#bA').textContent = b.ev ? 'Event: win to climb, lose to drop back' : S.autoAdv ? (S.tutVolley ? 'Pinch to zoom · tap an archer' : 'Tap the field to loose a volley') : 'Holding at the last stage you beat';
-  { let pb = $('#pushOn'); if (!pb) { pb = document.createElement('button'); pb.id = 'pushOn'; pb.className = 'btn gold'; pb.dataset.act = 'pushon'; pb.textContent = 'Push on'; pb.style.marginLeft = '8px'; $('#bA').after(pb); } pb.style.display = !S.autoAdv && !b.ev ? '' : 'none'; if (!S.autoAdv && !b.ev) $('#bA').textContent = ''; }
+  { let pb = $('#pushOn'); if (!pb) { pb = document.createElement('button'); pb.id = 'pushOn'; pb.className = 'btn gold'; pb.dataset.act = 'pushon'; pb.textContent = 'Push on'; pb.style.marginLeft = '8px'; $('#bA').after(pb); } pb.style.display = !S.autoAdv && !b.ev ? '' : 'none'; pb.classList.toggle('pulse', !S.autoAdv && !b.ev && !S.prestiges && S.bestEver <= 30); if (!S.autoAdv && !b.ev) $('#bA').textContent = ''; }
 }
 /* phones open the Camp as a list (the map is small there); computers open the map. A choice the player makes sticks. */
 const campMap = () => { let v = null; try { v = localStorage.getItem('loose-campview'); } catch (e) {} return v ? v === 'map' : wide; };
@@ -3028,6 +3053,7 @@ document.addEventListener('click', e => {
     case 'fmbest': autofill(); tr('formationBest'); if (FM) { FM.units = fmUnits(); FM.msg = 'Best men forward'; FM.msgCol = '#f2d07a'; FM.msgT = performance.now(); } fmApply(); save(); return;
     case 'formation': sheetFormation(); return;
     case 'resetplace': S.place = {}; tr('placeReset'); if (BT && BT.units.length) { const pos = formPositions(BT.path, BT.slots); BT.units.forEach(u => { [u.x, u.y] = pos[u.i]; }); rerank(); } toast('Back in their ranks.', true); break;
+    case 'losshelpgo': tr('lossHelpGo'); closeSheet(); tab = 'company'; render(); return;
     case 'pushon': S.autoAdv = true; S.farmN = 0; tr('pushOn'); S.stage = Math.min(S.stage + 1, S.runMax); newBattle(); battleHud(true); save(); return;
     case 'brk': S.brk = S.brk === false; tr('breakToggle'); save(); refreshSheet(); return;
     case 'pull': pull(+el.dataset.n); return;
@@ -3330,6 +3356,7 @@ window.__dbg = {featuredHero, bulkKeep, lvlCost, rosterCap, slotsOpen, chron, ta
 }
 </script>
 <script id="relnotes" type="application/json">[
+{"v":"2.31","items":["The first time your line breaks, the game now explains what happened and how to push on, instead of leaving you wondering why it has stopped. Push on glows while it waits.","When a store fills up and production stops, the game tells you, and what to do about it."]},
 {"v":"2.30.2","items":["Time away is now measured against the real time, not your device clock, so the welcome-back rewards are always fair. If the game cannot check the time, it counts up to an hour away."]},{"v":"2.30.1","items":["Behind the scenes: if your device clock is wrong, the game now notices and reports the real time instead."]},{"v":"2.30","items":["If your browser isn't keeping your save (some private windows and browsers block it, especially on itch.io), the game now tells you straight away, so you don't lose progress without knowing."]},
 {"v":"2.29","items":["Anonymous play stats are now on unless you turn them off, in Settings under Privacy. They show how far people get and what they use, never who you are.","Google Analytics has its own switch in Settings and stays off unless you turn it on."]},
 {"v":"2.28","items":["The game now adds one to an anonymous daily count each time it's opened, so the developer can see how many people are playing. No ID, no cookies and nothing about you. Details in the privacy notice."]},
