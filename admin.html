@@ -100,6 +100,38 @@ document.addEventListener('click', async e => {
 });
 const giftBtn = x => `<button class="gift" data-id="${esc(x.id)}" data-cap="${esc((x.cap || 'this player') + ((x.slot || 1) > 1 ? ', save slot ' + x.slot : ''))}" style="padding:4px 8px">Medals</button>`;
 /* one row per person: saves from the same device (save slots) are merged, keeping the furthest-along save and summing feature use */
+/* bounce or stay: how long people play, how far they get and whether they come back, split by where they play and
+   by build (2.31 added the first-defeat help, so 2.31+ shows whether the opening got better). One row per device. */
+const vNum = v => String(v || '0').split('.').map(Number).reduce((a, n, i) => a + (n || 0) / Math.pow(1000, i), 0);
+function bounceHtml(P){
+  const now = Date.now(), cols = [['Everyone', P], ['itch.io', P.filter(p => (p.tr || {}).src_itch)], ['Live site', P.filter(p => !(p.tr || {}).src_itch)], ['On 2.31+', P.filter(p => vNum(p.v) >= vNum('2.31'))]];
+  const play = p => p.play || 0, span = p => (Math.min(p.last || 0, now) - (p.first || p.last || 0)) / 36e5;
+  const old = p => now - (p.first || now) >= 864e5;
+  const cell = (arr, f, base) => { const b = base ? arr.filter(base) : arr, n = b.filter(f).length; return b.length ? `<b>${Math.round(100 * n / b.length)}%</b> <span class="sub">${n}</span>` : '<span class="sub">-</span>'; };
+  const med = (arr, f) => { const v = arr.map(f).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+  const rows = [
+    ['Players', a => `<b>${a.length}</b>`],
+    ['Left within 2 minutes', a => cell(a, p => play(p) < 120)],
+    ['Played 2 to 10 minutes', a => cell(a, p => play(p) >= 120 && play(p) < 600)],
+    ['Played 10 to 60 minutes', a => cell(a, p => play(p) >= 600 && play(p) < 3600)],
+    ['Played over an hour', a => cell(a, p => play(p) >= 3600)],
+    ['Stayed past 10 minutes', a => cell(a, p => play(p) >= 600)],
+    ['Reached stage 3', a => cell(a, p => (p.best || 1) >= 3)],
+    ['Reached stage 5', a => cell(a, p => (p.best || 1) >= 5)],
+    ['Reached stage 10', a => cell(a, p => (p.best || 1) >= 10)],
+    ['Reached stage 20', a => cell(a, p => (p.best || 1) >= 20)],
+    ['Came back 6+ hours later', a => cell(a, p => span(p) >= 6)],
+    ['Came back the next day (of those who started over a day ago)', a => cell(a, p => span(p) >= 20, old)],
+    ['Browser would not keep the save', a => cell(a, p => (p.tr || {}).saveBlocked > 0)],
+    ['Median time played', a => `<b>${fmtT(med(a, play))}</b>`],
+    ['Median best stage', a => `<b>${med(a, p => p.best || 1)}</b>`]
+  ];
+  return `<h2>BOUNCE OR STAY</h2><div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">
+    <tr><th style="text-align:left;padding:5px 6px"></th>${cols.map(c => `<th style="text-align:right;padding:5px 6px;color:#c9b88f;font-weight:600">${c[0]}</th>`).join('')}</tr>
+    ${rows.map(([l, f], i) => `<tr style="border-top:1px solid #2f3b2b${i === 5 ? ';background:#1d2619' : ''}"><td style="padding:5px 6px">${l}</td>${cols.map(c => `<td style="text-align:right;padding:5px 6px;white-space:nowrap">${f(c[1])}</td>`).join('')}</tr>`).join('')}
+  </table></div><p class="sub">Each device counts once. A browser that won't keep the save makes a fresh "player" every visit, which inflates "left within 2 minutes". Players who closed the game within a few seconds, or turned play stats off, aren't counted. "Came back" can only show once players have had time to come back.</p>`;
+}
+
 function people(all){
   const by = {}; all.forEach(p => { const k = p.dev || p.id; (by[k] = by[k] || []).push(p); });
   return Object.values(by).map(list => { const top = [...list].sort((a, b) => (b.best || 0) - (a.best || 0))[0], tr = {};
@@ -147,6 +179,7 @@ function render(ALL){
   const rushM = P.reduce((t, p) => t + ((p.tr || {}).rushMedals || 0), 0);
   $('out').innerHTML = `
   <div class="kpis"><div class="kpi"><b>${P.length}</b><span>players ever (one per device)</span></div><div class="kpi"><b>${act1}</b><span>played in the last day</span></div><div class="kpi"><b>${act7}</b><span>played in the last week</span></div><div class="kpi"><b>${median}</b><span>median best stage</span></div><div class="kpi"><b>${fmtT(avgPlay)}</b><span>average time played</span></div><div class="kpi"><b>${P.length ? Math.round(100 * signed / P.length) : 0}%</b><span>signed in · ${P.length ? Math.round(100 * mobile / P.length) : 0}% on phones</span></div></div>
+  ${bounceHtml(P)}
   <div class="two"><div><h2>WHERE PEOPLE STOP (BEST STAGE)</h2><div class="card">${bars(funnel)}</div></div><div><h2>HOW MANY GET THIS FAR</h2><div class="card">${bars(reached)}</div></div></div>
   <div class="two"><div><h2>CAMPAIGNS ENDED (PRESTIGE)</h2><div class="card">${bars(prest)}</div></div><div><h2>AVERAGE BUILDING LEVEL</h2><div class="card">${bars(bld)}</div></div></div>
   <h2>RESEARCH TAKEN (INCLUDING THE CHOICES)</h2><div class="card">${bars(res)}</div>
