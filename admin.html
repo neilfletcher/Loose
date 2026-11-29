@@ -56,6 +56,43 @@ const BNAMES = {farm:'Farms',woodcut:'Woodcutters',store:'Storehouse',mine:'Iron
 function bars(rows){ const max = Math.max(1, ...rows.map(r => r[1])); return `<div class="bars">${rows.map(([l, v, lab]) => `<div class="r"><span>${esc(l)}</span><span><i style="width:${100 * v / max}%"></i></span><span>${lab != null ? lab : v}</span></div>`).join('')}</div>`; }
 firebase.initializeApp(FB);
 const auth = firebase.auth(), db = firebase.firestore();
+/* For the weekly Home base task: window.LooseAdmin.summary() gives the headline figures as plain data.
+   Head count days are UTC; "last 7 days" means the 7 full days before today. Changes nothing. */
+window.LooseAdmin = {
+  ready: () => !!auth.currentUser && auth.currentUser.email === ADMIN,
+  summary: async () => {
+    if (!window.LooseAdmin.ready()) throw new Error('Not signed in to the Loose! admin page as ' + ADMIN);
+    const [cs, ps] = await Promise.all([db.collection('loose_counts').get(), db.collection('loose_players').get()]);
+    const D = {}; cs.forEach(d => { D[d.id] = d.data(); });
+    const dayN = i => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+    const n = (d, k) => (D[d] && D[d][k]) || 0;
+    const week = from => { const o = {player_days: 0, opened: 0, new_games: 0}; for (let i = from; i < from + 7; i++) { const d = dayN(i); o.player_days += n(d, 'active_web') + n(d, 'active_itch'); o.opened += n(d, 'opens_web') + n(d, 'opens_itch'); o.new_games += n(d, 'new_web') + n(d, 'new_itch'); } return o; };
+    const w1 = week(1), w0 = week(8);
+    const ALL = []; ps.forEach(d => { const x = d.data(); x.id = d.id; ALL.push(x); });
+    const P = people(ALL), now = Date.now(), day = 864e5;
+    const pc = (arr, f) => arr.length ? Math.round(100 * arr.filter(f).length / arr.length) : null;
+    const med = (arr, f) => { const v = arr.map(f).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+    const old = P.filter(p => now - (p.first || now) >= day);
+    const span = p => (Math.min(p.last || 0, now) - (p.first || p.last || 0)) / 36e5;
+    const vers = {}; P.forEach(p => { vers[p.v || '?'] = (vers[p.v || '?'] || 0) + 1; });
+    const latest = Object.keys(vers).filter(v => v !== '?').sort((a, b) => vNum(b) - vNum(a))[0] || null;
+    return {
+      game: 'Loose!', at: new Date().toISOString(),
+      opened_7d: w1.opened, opened_prev_7d: w0.opened,
+      new_games_7d: w1.new_games, new_games_prev_7d: w0.new_games,
+      player_days_7d: w1.player_days, player_days_prev_7d: w0.player_days,
+      players_ever: P.length,
+      active_7d: P.filter(p => now - p.last < 7 * day).length,
+      stayed_10min_pct: pc(P, p => (p.play || 0) >= 600),
+      came_back_next_day_pct: pc(old, p => span(p) >= 20),
+      reached_stage_10_pct: pc(P, p => (p.best || 1) >= 10),
+      prestiged_pct: pc(P, p => (p.prestiges || 0) >= 1),
+      median_best_stage: med(P, p => p.best || 1),
+      median_minutes_played: Math.round((med(P, p => p.play || 0) || 0) / 60),
+      latest_version: latest, on_latest_pct: latest ? Math.round(100 * vers[latest] / P.length) : null
+    };
+  }
+};
 auth.onAuthStateChanged(async u => {
   if (!u) { $('auth').innerHTML = '<button id="in">Sign in with Google</button>'; $('out').innerHTML = '<p class="note">Sign in to see the figures.</p>'; $('in').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => $('out').innerHTML = `<p class="note">${esc(e.message)}</p>`); return; }
   $('auth').innerHTML = `<span class="sub">${esc(u.email)}</span> <button id="outb" style="padding:6px 10px">Sign out</button>`; $('outb').onclick = () => auth.signOut();
