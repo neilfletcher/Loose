@@ -102,6 +102,9 @@ body.ff header,body.ff #nav,body.ff #tut,body.ff .bfoot .row:last-child{display:
 #cv{display:block;border-radius:2px}
 #bMsg{position:absolute;top:28%;left:0;right:0;text-align:center;pointer-events:none;font-family:"IM Fell English SC",serif;font-size:28px;color:#fff3d6;text-shadow:0 2px 0 #000;opacity:0;transition:opacity .3s,transform .3s;transform:scale(.92)}
 #bMsg.on{opacity:1;transform:scale(1)}
+#bCap{position:absolute;left:10px;right:10px;bottom:12px;pointer-events:none;background:rgba(14,18,11,.86);border:1px solid rgba(232,182,76,.5);border-radius:10px;padding:9px 12px;font-size:15px;line-height:1.35;color:#f3ead2;text-align:center;transition:opacity .4s}
+#bCap b{font-family:"IM Fell English SC",serif;font-weight:400;color:#f2d07a;font-size:17px}
+.tutg{animation:pulseGold 1.6s ease-in-out infinite;position:relative;z-index:1}
 #bMsg small{display:block;font-family:"Alegreya Sans";font-size:14.5px;color:#e8dcc0}
 .bfoot{background:#0d110c;border-top:1px solid var(--line);padding:8px 12px}
 .lstrip{display:flex;gap:3px;margin-bottom:6px;height:34px}.lchip{flex:1 1 0;min-width:0;background:#141a12;border:1px solid #2e3a2a;color:#d8ccb0;padding:2px 3px;font:600 11px/1.2 'Alegreya Sans',sans-serif;text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}.lchip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}.lchip i{display:block;height:5px;background:#3e6a2e}.lchip.low i{background:#c8a22a}.lchip.crit i{background:var(--red)}.lchip.down{opacity:.55}.lchip.down b{color:#ff9a8a}.lstrip.pick .lchip{border-color:#8fe08a;box-shadow:inset 0 0 0 1px #8fe08a}
@@ -867,7 +870,7 @@ const GARTER = {
 const NICKS = [{t:'boss', n:10, k:'Lord-Slayer'}, {t:'knight', n:200, k:'Knight-Killer'}, {t:'xbow', n:300, k:'Bane of Genoa'}, {t:'maa', n:300, k:'the Tin-Opener'}, {t:'spear', n:600, k:'Pike-Breaker'}, {t:'levy', n:1000, k:'the Scythe'}, {t:'all', n:3000, k:'the Butcher'}];
 const EPITAPH = ['Buried at the edge of the field. The lads said a few words, most of them rude.', 'Took a bolt meant for someone else. The someone else bought the round.', 'Will not be collecting his pay.', 'Went down fighting, which is the only way anyone here goes down.', 'His bow went to a lad from the next village.', 'Somewhere a mother will get a letter. Someone should write it.'];
 const FB = {apiKey:'AIzaSyC8t1QwGPsrX5cJ6TzwcXrVU6s4rzvFJnU', authDomain:'until-crispins-day.firebaseapp.com', projectId:'until-crispins-day', storageBucket:'until-crispins-day.firebasestorage.app', messagingSenderId:'685836725383', appId:'1:685836725383:web:11118b2daa8cd2f1eb5c22'};
-const VERSION = '2.31.2';
+const VERSION = '2.32';
 /* 2.27 launch: '' on the live site, the portal's name in a portal copy. Portal copies send nothing to us, have no sign-in and no outside links. */
 const PORTAL = window.LOOSE_PORTAL || '';
 /* the Ko-fi page for supporters, e.g. 'https://ko-fi.com/name'. The Support card stays hidden until this is filled in. */
@@ -1537,12 +1540,11 @@ function leagueHtml(){
 
 /* ================= tutorial ================= */
 const TUT = [null,
-  {t:'battle', x:'Your archers fight on their own. Watch them clear a stage.', ok:() => S.stats.clears >= 1},
-  {t:'company', x:'Open the Company tab and press Train on one of your archers.', ok:() => (S.qp.levels || 0) >= 1},
-  {t:'camp', x:'Now open Camp and upgrade your Farms. Food and silver pay for training.', ok:() => (S.qp.builds || 0) >= 1},
   {t:'battle', x:'Tap the battlefield to loose a volley of your own. Charges build up again on their own.', ok:() => S.tutVolley},
-  {t:'battle', x:'Tap Formation above the battlefield and drag an archer to a new spot. Close to the road they hit harder but get charged.', ok:() => S.tutSwap}
+  {t:'company', x:'Open the Company tab and press Train on one of your archers. Stronger men win faster.', xh:'Press the glowing Train button on one of your archers. Stronger men win faster.', ok:() => (S.qp.levels || 0) >= 1},
+  {t:'camp', x:'Now open Camp and tap the Farms to upgrade them. Food and silver pay for training.', xh:'Tap the glowing Farms to upgrade them. Food and silver pay for training.', ok:() => (S.qp.builds || 0) >= 1}
 ];
+/* 2.32: the tutorial is three steps that each point at what to press; the Formation drag has its own New card later */
 function tutTick(){
   if (!(S.tut >= 1 && S.tut < TUT.length)) { if ($('#tut')) tutBar(); return; }
   const st = TUT[S.tut]; if (st.ok()) { S.tut++; if (S.tut >= TUT.length) { S.tut = 99; toast("That's the basics. Everything else opens up as you push on.", true); } sfx('coin'); render(); }
@@ -1560,9 +1562,23 @@ function tutBar(){
   let el = $('#tut'); const on = S.tut >= 1 && S.tut < TUT.length;
   if (!on) { if (el) el.remove(); document.querySelectorAll('nav .tutp').forEach(b => b.classList.remove('tutp')); return; }
   if (!el) { el = document.createElement('div'); el.id = 'tut'; $('#app').insertBefore(el, $('#nav')); }
-  const st = TUT[S.tut], html = `<span class="grow"><b>${S.tut}/${TUT.length - 1}</b> ${st.x}</span><button class="btn" data-act="tutskip" style="min-height:30px;padding:4px 9px">Skip</button>`;
+  const st = TUT[S.tut], html = `<span class="grow"><b>${S.tut}/${TUT.length - 1}</b> ${tab === st.t && st.xh ? st.xh : st.x}</span><button class="btn" data-act="tutskip" style="min-height:30px;padding:4px 9px">Skip</button>`;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('tutp', b.dataset.tab === st.t && tab !== st.t));
+  tutGlow();
+}
+/* glow on the thing the current tutorial step wants pressed, and the caption over the field for the first step */
+let tutScrolled = '';
+function tutGlow(){
+  const on = S.tut >= 1 && S.tut < TUT.length, step = on ? S.tut : 0;
+  let want = null;
+  if (step === 2 && tab === 'company') want = document.querySelector('[data-act=lvl][data-n="1"]:not([disabled])');
+  if (step === 3 && tab === 'camp' && !campMap()) want = document.querySelector('[data-act=build][data-id=farm], [data-id=farm][data-act]');
+  document.querySelectorAll('.tutg').forEach(e => { if (e !== want) e.classList.remove('tutg'); });
+  if (want) { want.classList.add('tutg'); if (tutScrolled !== step + tab) { tutScrolled = step + tab; want.scrollIntoView({block:'center', behavior:'smooth'}); } }
+  const stg = $('#stage'); if (!stg) return; let c = $('#bCap');
+  if (step === 1 && bOn()) { if (!c) { c = document.createElement('div'); c.id = 'bCap'; stg.appendChild(c); c.innerHTML = `<b>Southampton, August 1415.</b><br>Your three archers fight on their own. <b style="font-size:15px;font-family:inherit;font-weight:700">Tap the field</b> to loose a volley with them.`; } }
+  else if (c) c.remove();
 }
 
 /* ================= music ================= */
@@ -1895,7 +1911,7 @@ function endBattle(win){
   dead.forEach(a => killArcher(a, b.ev ? `Fell in the weekly event, ${b.ev.n}.` : `Fell at stage ${b.N}, ${b.sp ? b.sp.n : stageName(b.N)}.`));
   if (win) {
     const N = b.N, cb = clearBonus(N) * (boss ? 4 : 1) * (b.sp ? 3 : 1) * silverMult(); S.res.silver += cb; spoils(N, boss ? 4 : 1);
-    S.stats.clears++; bump('clears');
+    S.stats.clears++; bump('clears'); if (S.fm && !b.ev) setTimeout(openingBeat, 1700);
     growBonds(b.units.filter(u => !dead.includes(u.a)));
     let sub = '+' + fmt(b.silver + cb) + ' silver';
     if (boss) {
@@ -1912,6 +1928,14 @@ function endBattle(win){
 /* 2.31: the first defeat used to look like the game had stuck: Advance unticked itself, the company dropped back a
    stage and sat there with an unexplained Push on. Now the first time it happens (in a first campaign) the game says
    what happened and what to do, and offers to open the Company tab. */
+/* 2.32: small moments in the first few stages of a new game, so something new happens every half a minute or so */
+function openingBeat(){
+  if (!S.fm || S.prestiges) return; const c = S.stats.clears, men = S.roster.filter(a => !a.woundT || a.woundT <= 0), m = men[Math.floor(Math.random() * men.length)], n = m ? esc(dispName(m)).split(' ')[0] : 'Hal', hs = m && isF(m) ? 'her' : 'his';
+  if (c === 1 && !S.company && !S.coAsked && !$('#modal.show')) { S.coAsked = 1; fmMark('nameAsk'); sheetFn = null;
+    openSheet(`<div class="fell" style="font-size:24px">First blood</div><p class="ev">The rabble breaks and runs. Your three archers are very pleased with themselves, and want to know what the company is called.</p><input class="nmin" id="coname" value="" maxlength="40" placeholder="The Northampton Company" style="width:100%"><div class="row" style="margin-top:10px;gap:8px"><button class="btn gold big grow" data-act="coaskok">That's us</button><button class="btn" data-act="close">Later</button></div><div class="sub" style="margin-top:6px">You can change it any time in Settings.</div>`); return; }
+  const say = {2:`${n}: "Is that all of them? I've queued longer at the alehouse."`, 4:`${n} has started counting ${hs} arrows out loud. The others have asked him to stop.`, 6:`${n}: "If the King's watching, tell him that was me."`, 3:S.bestEver < 5 ? `Word in camp: there's a tavern up the road at stage 5, full of men looking for a captain.` : ''}[c];
+  if (say) toast(say, true);
+}
 function lossHelp(){
   if (S.lossHelp || S.prestiges || $('#modal.show')) return;
   S.lossHelp = 1; tr('lossHelp'); save();
@@ -2246,9 +2270,13 @@ function battleHud(full){
   { let pb = $('#pushOn'); if (!pb) { pb = document.createElement('button'); pb.id = 'pushOn'; pb.className = 'btn gold'; pb.dataset.act = 'pushon'; pb.textContent = 'Push on'; pb.style.marginLeft = '8px'; $('#bA').after(pb); } pb.style.display = !S.autoAdv && !b.ev ? '' : 'none'; pb.classList.toggle('pulse', !S.autoAdv && !b.ev && !S.prestiges && S.bestEver <= 30); if (!S.autoAdv && !b.ev) $('#bA').textContent = ''; }
 }
 /* phones open the Camp as a list (the map is small there); computers open the map. A choice the player makes sticks. */
-const campMap = () => { let v = null; try { v = localStorage.getItem('loose-campview'); } catch (e) {} return v ? v === 'map' : wide; };
+const campMap = () => { let v = null; try { v = localStorage.getItem('loose-campview'); } catch (e) {} return v ? v === 'map' : wide && (S.prestiges > 0 || S.bestEver >= 5); }; /* 2.32: the list, with plain Upgrade buttons, until stage 5 */
 function viewCamp(){
   const nb = (S.builds || []).length;
+  if (!S.prestiges && S.bestEver < 5) { let h = `<h2>The Camp</h2><div class="sub">Tap a building with a gold arrow to upgrade it. Farms first: food pays for training. Everything here keeps working while you are away.</div>`;
+    h += `<div class="row" style="margin:8px 0"><button class="btn ${campMap() ? 'gold' : ''}" data-act="campview" data-v="map">Map</button><button class="btn ${!campMap() ? 'gold' : ''}" data-act="campview" data-v="list">List</button></div>`;
+    if (campMap()) return h + viewVillage();
+    return h + ['farm', 'woodcut', 'store', 'mine'].map(bRow).join(''); }
   let h = `<h2>The Camp</h2><div class="sub">Every building runs while you are away. Storage caps stop production, so build the Storehouse up as you grow.</div><div class="card sub" style="margin-top:8px"><b>Builders: ${nb} of ${builders()} at work.</b> Upgrades take longer as buildings grow, and carry on while you're away. Medals finish a job at once${S.bestEver < 60 ? '; a third builder joins at stage 60' : ''}.</div>
   <div class="row" style="margin:8px 0"><button class="btn ${campMap() ? 'gold' : ''}" data-act="campview" data-v="map">Map</button><button class="btn ${!campMap() ? 'gold' : ''}" data-act="campview" data-v="list">List</button><span class="sub grow" style="text-align:right">${!campMap() ? '' : 'Tap a building to upgrade it.'}</span></div>`;
   h += qmCard();
@@ -2402,6 +2430,8 @@ function vDraw(){
   Object.keys(VPOS).forEach(b => { const [x, y] = VPOS[b], un = bUnlocked(b), l = B_(b), job = building(b), mx = un && isMax(b), cost = un ? bCost(b) : null, busy = !job && (S.builds || []).length >= builders() && un && bDur(b) >= 3, can = un && !job && !mx && !busy && canPay(cost);
     const nm = BLD[b].n.replace('Barber-surgeon', 'Surgeon').replace('Pavise-bearers', 'Pavises').replace('Practice butts', 'Butts');
     c.font = '700 8.5px "Alegreya Sans",sans-serif'; c.strokeStyle = 'rgba(16,22,12,.85)'; c.lineWidth = 2.6; const t = !un ? `${nm} · stage ${BLD[b].un}` : l ? `${nm} · ${l}` : `${nm} · build`;
+    if (!un && !S.prestiges && BLD[b].un > S.bestEver + 10) return; /* 2.32: in a first campaign, plots more than ten stages off stay unlabelled */
+    if (b === 'farm' && S.tut === 3) { const p = (Math.sin(vT * 4) + 1) / 2; c.strokeStyle = `rgba(242,208,122,${.45 + .5 * p})`; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 26 + 4 * p, 0, 7); c.stroke(); c.strokeStyle = 'rgba(16,22,12,.85)'; c.lineWidth = 2.6; }
     c.globalAlpha = un ? 1 : .6; c.strokeText(t, x, y + 28); c.fillStyle = !un ? '#cfd3c0' : l ? '#f3ead2' : '#e8c86a'; c.fillText(t, x, y + 28); c.globalAlpha = 1;
     if (job) { const f = Math.min(1, 1 - (job.end - Date.now()) / 1000 / job.dur), cx = x + 24, cy = y - 22; c.fillStyle = 'rgba(16,20,14,.85)'; c.beginPath(); c.arc(cx, cy, 8, 0, 7); c.fill(); c.strokeStyle = '#e8b64c'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, 7, -Math.PI / 2, -Math.PI / 2 + f * 6.283); c.stroke(); c.save(); c.translate(cx, cy); c.rotate(Math.sin(vT * 6) * .4 - .6); c.strokeStyle = '#e8dcc0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-2.5, 2.5); c.lineTo(2, -2); c.stroke(); c.fillStyle = '#e8dcc0'; c.fillRect(0, -4, 4, 2.4); c.restore(); }
     else if (can) { const bob = Math.sin(vT * 3 + x) * 1.2, cx = x + 24, cy = y - 22 + bob; c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(cx + 1, cy + 1.5, 6.5, 0, 7); c.fill(); c.fillStyle = '#d29f3b'; c.beginPath(); c.arc(cx, cy, 6.5, 0, 7); c.fill(); c.fillStyle = '#1d1408'; c.beginPath(); c.moveTo(cx, cy - 4); c.lineTo(cx + 3.6, cy); c.lineTo(cx + 1.4, cy); c.lineTo(cx + 1.4, cy + 3.6); c.lineTo(cx - 1.4, cy + 3.6); c.lineTo(cx - 1.4, cy); c.lineTo(cx - 3.6, cy); c.closePath(); c.fill(); }
@@ -3092,6 +3122,7 @@ document.addEventListener('click', e => {
     case 'armoury': sheetArmoury(); return;
     case 'tutskip': fmMark('tutSkip'); S.tut = 99; tutBar(); break;
     case 'introok': fmMark('intro'); closeSheet(); break;
+    case 'coaskok': if (S.company) { fmMark('named'); tr('coNamed'); toast(`${S.company} it is.`, true); renderRes(); } closeSheet(); save(); break;
     case 'evmode': S.mode = S.mode === 'event' ? 'main' : 'event'; newBattle(); tab = 'battle'; break;
     case 'evbuy': { const it = EV_SHOP.find(s => s.id === id), E = evState(); E.bought = E.bought || {}; if (!it || E.tokens < it.c || (it.lim && (E.bought[id] || 0) >= it.lim)) return; E.tokens -= it.c; E.bought[id] = (E.bought[id] || 0) + 1; it.f(); tr('evbuy_' + id); sfx('coin'); break; }
     case 'banner': S.banner = +el.dataset.i; bgKey = ''; save(); refreshSheet(); return;
@@ -3368,6 +3399,7 @@ if (!existed) S.fm = {};
 })();
 if (!S.seen) S.seen = {};
 migrate();
+if (S.tut >= TUT.length && S.tut < 99) S.tut = 99; /* 2.32 cut the tutorial from five steps to three */
 checkUnlocks();
 /* away rewards are paid against the database's clock, so moving the device clock forward earns nothing.
    With no answer in 5 seconds (no connection, or a portal that sends nothing) the device clock is used, but on the live site and itch only up to an hour. */
@@ -3379,12 +3411,14 @@ if (existed) { const checkable = !PORTAL || PORTAL === 'itch';
     if (away > 30) { const rep = offlineSim(away); newBattle(); render(); welcome(rep); }
     save(); }); }
 newBattle(); render(); save();
-if (!existed) { sheetFn = null; openSheet(`<div class="fell" style="font-size:28px">Loose!</div><p class="ev">August 1415. You have three archers, a farm, a woodpile and a King who expects results.</p><p class="ev">Your company fights on its own, stage after stage, even while you are away. You can lend a hand in a fight with volleys, and later with Doc, pitch barrels and fire arrows, but your real job is everything else: who stands in the line and where (arranged on the Formation screen), how well they are trained and equipped, what you build and study, who you recruit, and when to take the company home for glory.</p><p class="ev" style="font-size:14.5px">Sign in from Settings to keep your game safe and play on any device.</p><button class="btn gold big" data-act="introok">To the field</button>`); }
+/* 2.32: no opening sheet. A new game starts in the fight, with a caption over the field (tutGlow) and the three-step tutorial */
+if (!existed) { fmMark('intro'); if (wide) tab = 'company'; }
 requestAnimationFrame(rafLoop);
 window.__dbg = {featuredHero, bulkKeep, lvlCost, rosterCap, slotsOpen, chron, taleClose, taleInit, blowBarrel, useFire, get FIRE(){ return FIRE; }, dlyRoll, get dly(){ return S.dly; }, dProg, bDur, checkUnlocks, ORDERS, giveOrder, farmMedal, promoteCost, offlineSim, portrait, faceOf, campLife, morState, morMove, addFol, hungover, hangover, get EV(){ return EV; }, campEvent, viewCompany, get BTs(){ return BT; }, friendRecruit, killArcher, startBuild, buildTick, setUpd(i){ updInfo = i; updBtnShow(); }, get V(){ return V; }, HEROES, newArcher, levelUp, bCost, canPay, pay, lineUp, autofill, pull, bUnlocked, isMax, RESEARCH, RCOST, rUnlocked, rTime, rSlots, cap, BLD, evAfter, evState, tutTick, weekNo, dropItem, extraTick, doGarter, get S(){ return S; }, get BT(){ return BT; }, squadDps, reqDps, stageHp, prestige, gloryGain, frame, newBattle, render};
 }
 </script>
 <script id="relnotes" type="application/json">[
+{"v":"2.32","items":["A new game now starts straight in the fight, with a short tutorial that points at what to press: loose a volley, train an archer, upgrade the Farms.","Your men have more to say in the first few stages, and want to know what the company is called.","Early on, the Camp only shows what you can build soon."]},
 {"v":"2.31.2","items":["Behind the scenes: the game notes how long new players take to reach their first few milestones, so I can make the start of the game better. It is sent with the anonymous play stats."]},
 {"v":"2.31.1","items":["Behind the scenes: the game notes which link or website a new player arrived from, so I know where to tell people about it. It is anonymous and sent with the play stats, so turning those off in Settings stops it too."]},
 {"v":"2.31","items":["The first time your line breaks, the game now explains what happened and how to push on, instead of leaving you wondering why it has stopped. Push on glows while it waits.","When a store fills up and production stops, the game tells you, and what to do about it."]},
