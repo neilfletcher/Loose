@@ -870,13 +870,16 @@ const GARTER = {
 const NICKS = [{t:'boss', n:10, k:'Lord-Slayer'}, {t:'knight', n:200, k:'Knight-Killer'}, {t:'xbow', n:300, k:'Bane of Genoa'}, {t:'maa', n:300, k:'the Tin-Opener'}, {t:'spear', n:600, k:'Pike-Breaker'}, {t:'levy', n:1000, k:'the Scythe'}, {t:'all', n:3000, k:'the Butcher'}];
 const EPITAPH = ['Buried at the edge of the field. The lads said a few words, most of them rude.', 'Took a bolt meant for someone else. The someone else bought the round.', 'Will not be collecting his pay.', 'Went down fighting, which is the only way anyone here goes down.', 'His bow went to a lad from the next village.', 'Somewhere a mother will get a letter. Someone should write it.'];
 const FB = {apiKey:'AIzaSyC8t1QwGPsrX5cJ6TzwcXrVU6s4rzvFJnU', authDomain:'until-crispins-day.firebaseapp.com', projectId:'until-crispins-day', storageBucket:'until-crispins-day.firebasestorage.app', messagingSenderId:'685836725383', appId:'1:685836725383:web:11118b2daa8cd2f1eb5c22'};
-const VERSION = '2.32.2';
+const VERSION = '2.33';
 /* 2.27 launch: '' on the live site, the portal's name in a portal copy. Portal copies send nothing to us, have no sign-in and no outside links. */
 const PORTAL = window.LOOSE_PORTAL || '';
 /* the Ko-fi page for supporters, e.g. 'https://ko-fi.com/name'. The Support card stays hidden until this is filled in. */
 const KOFI = 'https://ko-fi.com/trooperlooper';
 /* 2.32.2: where "support the game" goes. The live site uses Ko-fi; the itch.io copy uses itch's own support page (donations); other portals show nothing */
-const SUPPORT = PORTAL === 'itch' ? {url:'https://trooperlooper.itch.io/loose/donate', where:'itch.io', btn:'Support on itch.io'} : !PORTAL && KOFI ? {url:KOFI, where:'Ko-fi', btn:'Ko-fi'} : null;
+/* 2.33: app-store wrappers of the live site. The Microsoft Store package starts at ?app=msstore; kept for the session so reloads remember it.
+   A store app is the live site in every way (sign-in, stats, updates) except: no Ko-fi or support nudge (stores require their own payments), and its new players are tagged with the store */
+const APP = (() => { try { const q = new URLSearchParams(location.search).get('app'); if (q) sessionStorage.setItem('loose-app', q); return (q || sessionStorage.getItem('loose-app') || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 12); } catch(e) { return ''; } })();
+const SUPPORT = APP ? null : PORTAL === 'itch' ? {url:'https://trooperlooper.itch.io/loose/donate', where:'itch.io', btn:'Support on itch.io'} : !PORTAL && KOFI ? {url:KOFI, where:'Ko-fi', btn:'Ko-fi'} : null;
 
 /* ================= expansion helpers ================= */
 const R = id => !!(S.research && S.research.done[id]);
@@ -3388,6 +3391,7 @@ const prevLast = S.last, prevReal = S.lastReal || S.last;
 const realNow = headCount(!existed);
 saveCheck();
 if (PORTAL === 'itch') { S.tr = S.tr || {}; S.tr.src_itch = 1; }
+if (APP) { S.tr = S.tr || {}; S.tr['src_' + APP] = 1; }
 if (!existed) S.fm = {};
 /* where a new player came from (2.31.1): the ?src= tag on a shared link, otherwise the referring site, else direct.
    Recorded once, on a new save only, and sent with the play stats; the tag is then taken out of the address bar. */
@@ -3401,6 +3405,7 @@ if (!existed) S.fm = {};
   if (existed || S.src) return;
   if (!tag) {
     if (PORTAL) tag = PORTAL;
+    else if (APP) tag = APP;
     else { let h = '', path = ''; try { const u = new URL(document.referrer); h = u.hostname; path = u.pathname; } catch(e){}
       tag = !h ? 'direct' : /reddit/.test(h) ? 'reddit' : /facebook|fb\.|messenger/.test(h) ? 'facebook' : /google|bing|duckduckgo|yahoo|ecosia|brave|startpage/.test(h) ? 'search'
         : /chatgpt|openai|perplexity|claude|gemini|copilot/.test(h) ? 'ai' : /itch\.io|itch\.zone/.test(h) ? 'itch' : /t\.co$|twitter|x\.com/.test(h) ? 'x' : /discord/.test(h) ? 'discord'
@@ -3429,6 +3434,7 @@ window.__dbg = {featuredHero, bulkKeep, lvlCost, rosterCap, slotsOpen, chron, ta
 }
 </script>
 <script id="relnotes" type="application/json">[
+{"v":"2.33","items":["Getting ready for the Microsoft Store: the Store version is the same game with the same saves and sign-in."]},
 {"v":"2.32.2","items":["On itch.io, Support the game in Settings now goes to the game's itch.io page, so you can chip in there."]},
 {"v":"2.32.1","items":["After your first hour, the developer asks once, politely, if you fancy supporting the game on Ko-fi. It never appears again and changes nothing in the game."]},
 {"v":"2.32","items":["A new game now starts straight in the fight, with a short tutorial that points at what to press: loose a volley, train an archer, upgrade the Farms.","Your men have more to say in the first few stages, and want to know what the company is called.","Early on, the Camp only shows what you can build soon."]},
