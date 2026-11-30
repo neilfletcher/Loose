@@ -870,7 +870,7 @@ const GARTER = {
 const NICKS = [{t:'boss', n:10, k:'Lord-Slayer'}, {t:'knight', n:200, k:'Knight-Killer'}, {t:'xbow', n:300, k:'Bane of Genoa'}, {t:'maa', n:300, k:'the Tin-Opener'}, {t:'spear', n:600, k:'Pike-Breaker'}, {t:'levy', n:1000, k:'the Scythe'}, {t:'all', n:3000, k:'the Butcher'}];
 const EPITAPH = ['Buried at the edge of the field. The lads said a few words, most of them rude.', 'Took a bolt meant for someone else. The someone else bought the round.', 'Will not be collecting his pay.', 'Went down fighting, which is the only way anyone here goes down.', 'His bow went to a lad from the next village.', 'Somewhere a mother will get a letter. Someone should write it.'];
 const FB = {apiKey:'AIzaSyC8t1QwGPsrX5cJ6TzwcXrVU6s4rzvFJnU', authDomain:'until-crispins-day.firebaseapp.com', projectId:'until-crispins-day', storageBucket:'until-crispins-day.firebasestorage.app', messagingSenderId:'685836725383', appId:'1:685836725383:web:11118b2daa8cd2f1eb5c22'};
-const VERSION = '2.32';
+const VERSION = '2.32.1';
 /* 2.27 launch: '' on the live site, the portal's name in a portal copy. Portal copies send nothing to us, have no sign-in and no outside links. */
 const PORTAL = window.LOOSE_PORTAL || '';
 /* the Ko-fi page for supporters, e.g. 'https://ko-fi.com/name'. The Support card stays hidden until this is filled in. */
@@ -1936,6 +1936,13 @@ function openingBeat(){
   const say = {2:`${n}: "Is that all of them? I've queued longer at the alehouse."`, 4:`${n} has started counting ${hs} arrows out loud. The others have asked him to stop.`, 6:`${n}: "If the King's watching, tell him that was me."`, 3:S.bestEver < 5 ? `Word in camp: there's a tavern up the road at stage 5, full of men looking for a captain.` : ''}[c];
   if (say) toast(say, true);
 }
+/* 2.32.1: a one-off Ko-fi nudge on our own site, after an hour of play and the first boss. Shown once, never again, never on portal copies */
+function kofiNudge(){
+  if (!KOFI || PORTAL || S.kofiAsk || S.supporter || S.tut !== 99 || S.stats.playSec < 3600 || S.bestEver < 11 || document.hidden || $('#modal.show') || $('#cardBar.on')) return;
+  S.kofiAsk = 1; tr('kofiAsk'); save(); sheetFn = null;
+  openSheet(`<div class="fell" style="font-size:24px">A word from the developer</div><p class="ev">You've spent over an hour with ${S.company ? esc(S.company) : 'the company'}, so I'm taking that as a good sign rather than a cry for help.</p><p class="ev">Loose! is made by one archer in Northampton, in the evenings. It's free, it's staying free, and there are no adverts on this site. If you've had your money's worth and fancy buying me a pint, Ko-fi is the place. Supporters get two extra banners for the company, on trust.</p><p class="ev">If not, no hard feelings, and this won't come up again.</p><a class="btn gold big" href="${esc(KOFI)}" target="_blank" rel="noopener" data-act="kofinudge" style="display:block;text-align:center;text-decoration:none;padding-top:12px;margin-top:6px">Buy me a pint on Ko-fi</a><button class="btn big" data-act="kofilater" style="width:100%;margin-top:8px">Back to the field</button>`);
+}
+setInterval(kofiNudge, 30000);
 function lossHelp(){
   if (S.lossHelp || S.prestiges || $('#modal.show')) return;
   S.lossHelp = 1; tr('lossHelp'); save();
@@ -3114,6 +3121,8 @@ document.addEventListener('click', e => {
     case 'consenttog': setConsent(consentV() === 'no'); refreshSheet(); return;
     case 'gatog': setGa(!gaV()); refreshSheet(); return;
     case 'kofi': tr('kofi'); save(); return;
+    case 'kofinudge': tr('kofi'); tr('kofiNudgeGo'); closeSheet(); save(); return;
+    case 'kofilater': tr('kofiNudgeNo'); closeSheet(); save(); break;
     case 'supporter': S.supporter = 1; tr('supporter'); toast('Thank you, captain. Two new banners are in Settings, under Your company.', true); break;
     case 'adoffline': closeSheet(); watchAd('offline', () => { (lastAway || []).forEach(([r, v]) => addRes(r, v)); lastAway = null; toast('The quartermaster finds the same again. Doubled.', true); }); return;
     case 'adrush': watchAd('rush', () => { const b = building(id); if (b) { b.end -= 1800000; buildTick(); } }); return;
@@ -3418,6 +3427,7 @@ window.__dbg = {featuredHero, bulkKeep, lvlCost, rosterCap, slotsOpen, chron, ta
 }
 </script>
 <script id="relnotes" type="application/json">[
+{"v":"2.32.1","items":["After your first hour, the developer asks once, politely, if you fancy supporting the game on Ko-fi. It never appears again and changes nothing in the game."]},
 {"v":"2.32","items":["A new game now starts straight in the fight, with a short tutorial that points at what to press: loose a volley, train an archer, upgrade the Farms.","Your men have more to say in the first few stages, and want to know what the company is called.","Early on, the Camp only shows what you can build soon."]},
 {"v":"2.31.2","items":["Behind the scenes: the game notes how long new players take to reach their first few milestones, so I can make the start of the game better. It is sent with the anonymous play stats."]},
 {"v":"2.31.1","items":["Behind the scenes: the game notes which link or website a new player arrived from, so I know where to tell people about it. It is anonymous and sent with the play stats, so turning those off in Settings stops it too."]},
