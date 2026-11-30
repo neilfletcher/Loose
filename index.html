@@ -867,7 +867,7 @@ const GARTER = {
 const NICKS = [{t:'boss', n:10, k:'Lord-Slayer'}, {t:'knight', n:200, k:'Knight-Killer'}, {t:'xbow', n:300, k:'Bane of Genoa'}, {t:'maa', n:300, k:'the Tin-Opener'}, {t:'spear', n:600, k:'Pike-Breaker'}, {t:'levy', n:1000, k:'the Scythe'}, {t:'all', n:3000, k:'the Butcher'}];
 const EPITAPH = ['Buried at the edge of the field. The lads said a few words, most of them rude.', 'Took a bolt meant for someone else. The someone else bought the round.', 'Will not be collecting his pay.', 'Went down fighting, which is the only way anyone here goes down.', 'His bow went to a lad from the next village.', 'Somewhere a mother will get a letter. Someone should write it.'];
 const FB = {apiKey:'AIzaSyC8t1QwGPsrX5cJ6TzwcXrVU6s4rzvFJnU', authDomain:'until-crispins-day.firebaseapp.com', projectId:'until-crispins-day', storageBucket:'until-crispins-day.firebasestorage.app', messagingSenderId:'685836725383', appId:'1:685836725383:web:11118b2daa8cd2f1eb5c22'};
-const VERSION = '2.31.1';
+const VERSION = '2.31.2';
 /* 2.27 launch: '' on the live site, the portal's name in a portal copy. Portal copies send nothing to us, have no sign-in and no outside links. */
 const PORTAL = window.LOOSE_PORTAL || '';
 /* the Ko-fi page for supporters, e.g. 'https://ko-fi.com/name'. The Support card stays hidden until this is filled in. */
@@ -1329,7 +1329,7 @@ function pushStats(){
     const data = {best:S.bestEver, run:S.runMax, stage:S.stage, prestiges:S.prestiges, garters:S.garters, play:Math.round(S.stats.playSec), last:Date.now() - (S.skewMs || 0), first:S.firstSeen, roster:S.roster.length,
       heroes:S.roster.filter(a => a.hero).length, fallen:S.fallen.length, gear:S.gear.length, research:Object.keys(S.research.done).join(','), bld:S.bld, setpieces:Object.keys(S.codex.setpieces).length,
       kills:S.stats.kills, signed:!!fbUser, mobile:matchMedia('(pointer:coarse)').matches, v:VERSION,
-      tr:Object.assign({}, S.tr || {}, S.skewMs ? {clockSkewMin:Math.round(S.skewMs / 60000)} : {}), slot:SLOT, dev:DEV, evBest:(S.ev && S.ev.best) || 0, friends:S.roster.filter(a => a.friend).map(a => a.friend).join(','), alex:S.roster.some(a => a.hero === 'alex'), tut:S.tut || 0, medals:Math.round(S.res.medals || 0), building:(S.builds || []).length, cards:Object.keys(S.cards || {}).join(','), recruits:S.stats.recruits || 0, wide, capXP:S.cap ? S.cap.xp : 0, capRank:S.cap ? capRankI() : 0, fair:S.rep ? Math.round(S.rep.fair) : 0, love:S.rep ? Math.round(S.rep.love) : 0, mor:Math.round(morState().m), fol:Object.keys(S.fol || {}).join(','), women:S.roster.filter(isF).length, cap:captainName(), src:S.src || ''};
+      tr:Object.assign({}, S.tr || {}, S.skewMs ? {clockSkewMin:Math.round(S.skewMs / 60000)} : {}), slot:SLOT, dev:DEV, evBest:(S.ev && S.ev.best) || 0, friends:S.roster.filter(a => a.friend).map(a => a.friend).join(','), alex:S.roster.some(a => a.hero === 'alex'), tut:S.tut || 0, medals:Math.round(S.res.medals || 0), building:(S.builds || []).length, cards:Object.keys(S.cards || {}).join(','), recruits:S.stats.recruits || 0, wide, capXP:S.cap ? S.cap.xp : 0, capRank:S.cap ? capRankI() : 0, fair:S.rep ? Math.round(S.rep.fair) : 0, love:S.rep ? Math.round(S.rep.love) : 0, mor:Math.round(morState().m), fol:Object.keys(S.fol || {}).join(','), women:S.roster.filter(isF).length, cap:captainName(), src:S.src || '', fm:S.fm || {}};
     const fields = {}; for (const k in data) fields[k] = fsVal(data[k]);
     fetch(`https://firestore.googleapis.com/v1/projects/${FB.projectId}/databases/(default)/documents/loose_players/${S.pid}?key=${FB.apiKey}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({fields})})
       /* the database stamps the real time; a device clock more than two minutes out is remembered so last-seen and the admin are honest */
@@ -1548,6 +1548,14 @@ function tutTick(){
   const st = TUT[S.tut]; if (st.ok()) { S.tut++; if (S.tut >= TUT.length) { S.tut = 99; toast("That's the basics. Everything else opens up as you push on.", true); } sfx('coin'); render(); }
   tutBar();
 }
+/* first-minutes markers (2.31.2): for new games only, the play time in seconds at which each early step first happened,
+   so the admin page can show where new players stop in their first ten minutes */
+const FMK = [['volley', () => S.tutVolley], ['company', () => tab === 'company'], ['train', () => (S.qp.levels || 0) >= 1], ['camp', () => tab === 'camp'],
+  ['upgrade', () => (S.qp.builds || 0) >= 1], ['clear1', () => S.stats.clears >= 1], ['stage3', () => S.bestEver >= 3], ['stage5', () => S.bestEver >= 5], ['recruit', () => (S.stats.recruits || 0) >= 1],
+  ['lost', () => S.lossHelp], ['tutDone', () => S.tut === 99], ['stage10', () => S.bestEver >= 10]];
+function fmMark(k){ if (S.fm && S.fm[k] === undefined) S.fm[k] = Math.round(S.stats.playSec); }
+function fmTick(){ if (!S.fm || S.stats.playSec > 3600) return; FMK.forEach(([k, f]) => { try { if (f()) fmMark(k); } catch(e){} }); }
+setInterval(fmTick, 1000);
 function tutBar(){
   let el = $('#tut'); const on = S.tut >= 1 && S.tut < TUT.length;
   if (!on) { if (el) el.remove(); document.querySelectorAll('nav .tutp').forEach(b => b.classList.remove('tutp')); return; }
@@ -3082,7 +3090,8 @@ document.addEventListener('click', e => {
     case 'adwrit': watchAd('writ', () => { S.res.writs++; toast('A free writ of indenture.', true); }); return;
     case 'adswap': { const i = +el.dataset.i; watchAd('swap', () => swapOrder(i)); return; }
     case 'armoury': sheetArmoury(); return;
-    case 'tutskip': S.tut = 99; tutBar(); break;
+    case 'tutskip': fmMark('tutSkip'); S.tut = 99; tutBar(); break;
+    case 'introok': fmMark('intro'); closeSheet(); break;
     case 'evmode': S.mode = S.mode === 'event' ? 'main' : 'event'; newBattle(); tab = 'battle'; break;
     case 'evbuy': { const it = EV_SHOP.find(s => s.id === id), E = evState(); E.bought = E.bought || {}; if (!it || E.tokens < it.c || (it.lim && (E.bought[id] || 0) >= it.lim)) return; E.tokens -= it.c; E.bought[id] = (E.bought[id] || 0) + 1; it.f(); tr('evbuy_' + id); sfx('coin'); break; }
     case 'banner': S.banner = +el.dataset.i; bgKey = ''; save(); refreshSheet(); return;
@@ -3337,6 +3346,7 @@ const prevLast = S.last, prevReal = S.lastReal || S.last;
 const realNow = headCount(!existed);
 saveCheck();
 if (PORTAL === 'itch') { S.tr = S.tr || {}; S.tr.src_itch = 1; }
+if (!existed) S.fm = {};
 /* where a new player came from (2.31.1): the ?src= tag on a shared link, otherwise the referring site, else direct.
    Recorded once, on a new save only, and sent with the play stats; the tag is then taken out of the address bar. */
 (function(){
@@ -3369,12 +3379,13 @@ if (existed) { const checkable = !PORTAL || PORTAL === 'itch';
     if (away > 30) { const rep = offlineSim(away); newBattle(); render(); welcome(rep); }
     save(); }); }
 newBattle(); render(); save();
-if (!existed) { sheetFn = null; openSheet(`<div class="fell" style="font-size:28px">Loose!</div><p class="ev">August 1415. You have three archers, a farm, a woodpile and a King who expects results.</p><p class="ev">Your company fights on its own, stage after stage, even while you are away. You can lend a hand in a fight with volleys, and later with Doc, pitch barrels and fire arrows, but your real job is everything else: who stands in the line and where (arranged on the Formation screen), how well they are trained and equipped, what you build and study, who you recruit, and when to take the company home for glory.</p><p class="ev" style="font-size:14.5px">Sign in from Settings to keep your game safe and play on any device.</p><button class="btn gold big" data-act="close">To the field</button>`); }
+if (!existed) { sheetFn = null; openSheet(`<div class="fell" style="font-size:28px">Loose!</div><p class="ev">August 1415. You have three archers, a farm, a woodpile and a King who expects results.</p><p class="ev">Your company fights on its own, stage after stage, even while you are away. You can lend a hand in a fight with volleys, and later with Doc, pitch barrels and fire arrows, but your real job is everything else: who stands in the line and where (arranged on the Formation screen), how well they are trained and equipped, what you build and study, who you recruit, and when to take the company home for glory.</p><p class="ev" style="font-size:14.5px">Sign in from Settings to keep your game safe and play on any device.</p><button class="btn gold big" data-act="introok">To the field</button>`); }
 requestAnimationFrame(rafLoop);
 window.__dbg = {featuredHero, bulkKeep, lvlCost, rosterCap, slotsOpen, chron, taleClose, taleInit, blowBarrel, useFire, get FIRE(){ return FIRE; }, dlyRoll, get dly(){ return S.dly; }, dProg, bDur, checkUnlocks, ORDERS, giveOrder, farmMedal, promoteCost, offlineSim, portrait, faceOf, campLife, morState, morMove, addFol, hungover, hangover, get EV(){ return EV; }, campEvent, viewCompany, get BTs(){ return BT; }, friendRecruit, killArcher, startBuild, buildTick, setUpd(i){ updInfo = i; updBtnShow(); }, get V(){ return V; }, HEROES, newArcher, levelUp, bCost, canPay, pay, lineUp, autofill, pull, bUnlocked, isMax, RESEARCH, RCOST, rUnlocked, rTime, rSlots, cap, BLD, evAfter, evState, tutTick, weekNo, dropItem, extraTick, doGarter, get S(){ return S; }, get BT(){ return BT; }, squadDps, reqDps, stageHp, prestige, gloryGain, frame, newBattle, render};
 }
 </script>
 <script id="relnotes" type="application/json">[
+{"v":"2.31.2","items":["Behind the scenes: the game notes how long new players take to reach their first few milestones, so I can make the start of the game better. It is sent with the anonymous play stats."]},
 {"v":"2.31.1","items":["Behind the scenes: the game notes which link or website a new player arrived from, so I know where to tell people about it. It is anonymous and sent with the play stats, so turning those off in Settings stops it too."]},
 {"v":"2.31","items":["The first time your line breaks, the game now explains what happened and how to push on, instead of leaving you wondering why it has stopped. Push on glows while it waits.","When a store fills up and production stops, the game tells you, and what to do about it."]},
 {"v":"2.30.2","items":["Time away is now measured against the real time, not your device clock, so the welcome-back rewards are always fair. If the game cannot check the time, it counts up to an hour away."]},{"v":"2.30.1","items":["Behind the scenes: if your device clock is wrong, the game now notices and reports the real time instead."]},{"v":"2.30","items":["If your browser isn't keeping your save (some private windows and browsers block it, especially on itch.io), the game now tells you straight away, so you don't lose progress without knowing."]},
