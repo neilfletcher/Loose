@@ -876,7 +876,7 @@ const PORTAL = window.LOOSE_PORTAL || '';
 /* the Ko-fi page for supporters, e.g. 'https://ko-fi.com/name'. The Support card stays hidden until this is filled in. */
 const KOFI = 'https://ko-fi.com/trooperlooper';
 /* 2.32.2: where "support the game" goes. The live site uses Ko-fi; the itch.io copy uses itch's own support page (donations); other portals show nothing */
-const SUPPORT = PORTAL === 'itch' ? {url:'https://trooperlooper.itch.io/loose/purchase', where:'itch.io', btn:'Support on itch.io'} : !PORTAL && KOFI ? {url:KOFI, where:'Ko-fi', btn:'Ko-fi'} : null;
+const SUPPORT = PORTAL === 'itch' ? {url:'https://trooperlooper.itch.io/loose/donate', where:'itch.io', btn:'Support on itch.io'} : !PORTAL && KOFI ? {url:KOFI, where:'Ko-fi', btn:'Ko-fi'} : null;
 
 /* ================= expansion helpers ================= */
 const R = id => !!(S.research && S.research.done[id]);
