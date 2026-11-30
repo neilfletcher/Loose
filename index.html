@@ -870,11 +870,13 @@ const GARTER = {
 const NICKS = [{t:'boss', n:10, k:'Lord-Slayer'}, {t:'knight', n:200, k:'Knight-Killer'}, {t:'xbow', n:300, k:'Bane of Genoa'}, {t:'maa', n:300, k:'the Tin-Opener'}, {t:'spear', n:600, k:'Pike-Breaker'}, {t:'levy', n:1000, k:'the Scythe'}, {t:'all', n:3000, k:'the Butcher'}];
 const EPITAPH = ['Buried at the edge of the field. The lads said a few words, most of them rude.', 'Took a bolt meant for someone else. The someone else bought the round.', 'Will not be collecting his pay.', 'Went down fighting, which is the only way anyone here goes down.', 'His bow went to a lad from the next village.', 'Somewhere a mother will get a letter. Someone should write it.'];
 const FB = {apiKey:'AIzaSyC8t1QwGPsrX5cJ6TzwcXrVU6s4rzvFJnU', authDomain:'until-crispins-day.firebaseapp.com', projectId:'until-crispins-day', storageBucket:'until-crispins-day.firebasestorage.app', messagingSenderId:'685836725383', appId:'1:685836725383:web:11118b2daa8cd2f1eb5c22'};
-const VERSION = '2.32.1';
+const VERSION = '2.32.2';
 /* 2.27 launch: '' on the live site, the portal's name in a portal copy. Portal copies send nothing to us, have no sign-in and no outside links. */
 const PORTAL = window.LOOSE_PORTAL || '';
 /* the Ko-fi page for supporters, e.g. 'https://ko-fi.com/name'. The Support card stays hidden until this is filled in. */
 const KOFI = 'https://ko-fi.com/trooperlooper';
+/* 2.32.2: where "support the game" goes. The live site uses Ko-fi; the itch.io copy uses itch's own support page (donations); other portals show nothing */
+const SUPPORT = PORTAL === 'itch' ? {url:'https://trooperlooper.itch.io/loose/purchase', where:'itch.io', btn:'Support on itch.io'} : !PORTAL && KOFI ? {url:KOFI, where:'Ko-fi', btn:'Ko-fi'} : null;
 
 /* ================= expansion helpers ================= */
 const R = id => !!(S.research && S.research.done[id]);
@@ -1438,7 +1440,7 @@ function sheetSettings(){
   <h3>YOUR COMPANY</h3><div class="card"><div class="sub">Captain's name, for the league</div><input class="nmin" id="capname" value="${esc(S.captain || '')}" maxlength="24" placeholder="${esc(captainName())}">
   <div class="sub" style="margin-top:8px">Company name</div><input class="nmin" id="coname" value="${esc(S.company || '')}" maxlength="40" placeholder="The Northampton Company">
   <div class="sub" style="margin-top:8px">Banner colours: ${banner()[2]}</div><div>${BANNERS.map((b, i) => i >= BANNERS_FREE && !S.supporter ? '' : `<span class="sw2 ${(S.banner || 0) === i ? 'on' : ''}" data-act="banner" data-i="${i}" style="background:linear-gradient(135deg,${b[0]} 55%,${b[1]} 55%)"></span>`).join('')}</div></div>
-  ${KOFI && !PORTAL ? `<h3>SUPPORT THE GAME</h3><div class="card"><div class="sub">Loose! is free to play and staying that way. If you've had your money's worth, you can buy the developer a pint on Ko-fi. Supporters get two extra banners for the company, on trust.</div><div class="row" style="margin-top:8px"><a class="btn gold grow" href="${esc(KOFI)}" target="_blank" rel="noopener" data-act="kofi" style="text-align:center;text-decoration:none;padding-top:10px">Ko-fi</a>${S.supporter ? '<span class="sub grow">Thank you. The banners are yours.</span>' : `<button class="btn" data-act="supporter">I've chipped in</button>`}</div></div>` : ''}
+  ${SUPPORT ? `<h3>SUPPORT THE GAME</h3><div class="card"><div class="sub">Loose! is free to play and staying that way. If you've had your money's worth, you can buy the developer a pint on ${SUPPORT.where}. Supporters get two extra banners for the company, on trust.</div><div class="row" style="margin-top:8px"><a class="btn gold grow" href="${esc(SUPPORT.url)}" target="_blank" rel="noopener" data-act="kofi" style="text-align:center;text-decoration:none;padding-top:10px">${SUPPORT.btn}</a>${S.supporter ? '<span class="sub grow">Thank you. The banners are yours.</span>' : `<button class="btn" data-act="supporter">I've chipped in</button>`}</div></div>` : ''}
   <h3>SOUND</h3><div class="card"><label class="tog" data-act="music"><span class="sw ${S.music ? 'on' : ''}"></span>Music</label><div class="sub" style="margin-top:4px">The speaker button at the top turns all sound on or off.</div></div>
   <h3>BATTLE</h3><div class="card"><label class="tog" data-act="brk"><span class="sw ${S.brk !== false ? 'on' : ''}"></span>A 10-second break between stages, to upgrade and swap</label><div class="sub" style="margin-top:4px">Only while you're watching. Tap the field to skip it.</div></div>
   <h3>THIS DEVICE</h3><div class="card"><label class="tog" data-act="notify"><span class="sw ${S.notify ? 'on' : ''}"></span>Notifications when expeditions return, research finishes or stores fill</label><div class="sub" style="margin-top:4px">These arrive while the game is open or in the background.</div>
@@ -1938,9 +1940,9 @@ function openingBeat(){
 }
 /* 2.32.1: a one-off Ko-fi nudge on our own site, after an hour of play and the first boss. Shown once, never again, never on portal copies */
 function kofiNudge(){
-  if (!KOFI || PORTAL || S.kofiAsk || S.supporter || S.tut !== 99 || S.stats.playSec < 3600 || S.bestEver < 11 || document.hidden || $('#modal.show') || $('#cardBar.on')) return;
+  if (!SUPPORT || S.kofiAsk || S.supporter || S.tut !== 99 || S.stats.playSec < 3600 || S.bestEver < 11 || document.hidden || $('#modal.show') || $('#cardBar.on')) return;
   S.kofiAsk = 1; tr('kofiAsk'); save(); sheetFn = null;
-  openSheet(`<div class="fell" style="font-size:24px">A word from the developer</div><p class="ev">You've spent over an hour with ${S.company ? esc(S.company) : 'the company'}, so I'm taking that as a good sign rather than a cry for help.</p><p class="ev">Loose! is made by one archer in Northampton, in the evenings. It's free, it's staying free, and there are no adverts on this site. If you've had your money's worth and fancy buying me a pint, Ko-fi is the place. Supporters get two extra banners for the company, on trust.</p><p class="ev">If not, no hard feelings, and this won't come up again.</p><a class="btn gold big" href="${esc(KOFI)}" target="_blank" rel="noopener" data-act="kofinudge" style="display:block;text-align:center;text-decoration:none;padding-top:12px;margin-top:6px">Buy me a pint on Ko-fi</a><button class="btn big" data-act="kofilater" style="width:100%;margin-top:8px">Back to the field</button>`);
+  openSheet(`<div class="fell" style="font-size:24px">A word from the developer</div><p class="ev">You've spent over an hour with ${S.company ? esc(S.company) : 'the company'}, so I'm taking that as a good sign rather than a cry for help.</p><p class="ev">Loose! is made by one archer in Northampton, in the evenings. It's free, it's staying free, and there are no adverts in it. If you've had your money's worth and fancy buying me a pint, ${SUPPORT.where === 'Ko-fi' ? 'Ko-fi is the place' : 'you can chip in on its itch.io page'}. Supporters get two extra banners for the company, on trust.</p><p class="ev">If not, no hard feelings, and this won't come up again.</p><a class="btn gold big" href="${esc(SUPPORT.url)}" target="_blank" rel="noopener" data-act="kofinudge" style="display:block;text-align:center;text-decoration:none;padding-top:12px;margin-top:6px">Buy me a pint on ${SUPPORT.where}</a><button class="btn big" data-act="kofilater" style="width:100%;margin-top:8px">Back to the field</button>`);
 }
 setInterval(kofiNudge, 30000);
 function lossHelp(){
@@ -3427,6 +3429,7 @@ window.__dbg = {featuredHero, bulkKeep, lvlCost, rosterCap, slotsOpen, chron, ta
 }
 </script>
 <script id="relnotes" type="application/json">[
+{"v":"2.32.2","items":["On itch.io, Support the game in Settings now goes to the game's itch.io page, so you can chip in there."]},
 {"v":"2.32.1","items":["After your first hour, the developer asks once, politely, if you fancy supporting the game on Ko-fi. It never appears again and changes nothing in the game."]},
 {"v":"2.32","items":["A new game now starts straight in the fight, with a short tutorial that points at what to press: loose a volley, train an archer, upgrade the Farms.","Your men have more to say in the first few stages, and want to know what the company is called.","Early on, the Camp only shows what you can build soon."]},
 {"v":"2.31.2","items":["Behind the scenes: the game notes how long new players take to reach their first few milestones, so I can make the start of the game better. It is sent with the anonymous play stats."]},
