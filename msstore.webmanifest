@@ -1,0 +1,66 @@
+{
+ "name": "Loose! A Company of Archers",
+ "short_name": "Loose!",
+ "start_url": "./?app=msstore",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#10140f",
+ "theme_color": "#10140f",
+ "orientation": "any",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "/Loose/?app=msstore",
+ "description": "An idle strategy game of the Hundred Years' War. Your company of longbowmen fights on its own; you decide who stands in the line, how they're trained and kitted out, and when to push on.",
+ "lang": "en-GB",
+ "dir": "ltr",
+ "categories": [
+  "games",
+  "entertainment"
+ ],
+ "screenshots": [
+  {
+   "src": "shots/wide-village.jpg",
+   "sizes": "1280x720",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "The camp"
+  },
+  {
+   "src": "shots/wide-company.jpg",
+   "sizes": "1280x720",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Your company"
+  },
+  {
+   "src": "shots/wide-tavern.jpg",
+   "sizes": "1280x720",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Recruiting at the Tavern"
+  },
+  {
+   "src": "shots/narrow-battle.jpg",
+   "sizes": "645x1398",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "The battlefield"
+  }
+ ]
+}
