@@ -171,6 +171,7 @@ function bounceHtml(P){
   </table></div><p class="sub">Each device counts once. A browser that won't keep the save makes a fresh "player" every visit, which inflates "left within 2 minutes". Players who closed the game within a few seconds, or turned play stats off, aren't counted. "Came back" can only show once players have had time to come back.</p>`;
 }
 
+const SRC_NAME = {msstore: 'Microsoft Store app', itch: 'itch.io', direct: 'Direct (no tag or referrer)'};
 function fromHtml(P){
   const now = Date.now(), by = {};
   P.forEach(p => { const k = p.src || ((p.tr || {}).src_itch ? 'itch (before 2.31.1)' : 'before 2.31.1'); (by[k] = by[k] || []).push(p); });
@@ -180,8 +181,8 @@ function fromHtml(P){
   const th = t => `<th style="text-align:right;padding:5px 6px;color:#c9b88f;font-weight:600">${t}</th>`;
   return `<h2>WHERE FROM</h2><div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">
     <tr><th style="text-align:left;padding:5px 6px">Source</th>${['Players', 'Left within 2 min', 'Stayed past 10 min', 'Reached stage 10', 'Came back 6+ hours later'].map(th).join('')}</tr>
-    ${list.map(([k, a]) => `<tr style="border-top:1px solid #2f3b2b"><td style="padding:5px 6px">${esc(k)}</td><td style="text-align:right;padding:5px 6px"><b>${a.length}</b></td>${[p => play(p) < 120, p => play(p) >= 600, p => (p.best || 1) >= 10, p => span(p) >= 6].map(f => `<td style="text-align:right;padding:5px 6px;white-space:nowrap">${pc(a, f)}</td>`).join('')}</tr>`).join('')}
-  </table></div><p class="sub">Recorded once, when a new game starts on 2.31.1 or later: the <code>?src=</code> tag on the link (for example <code>?src=r-incremental</code>), otherwise the website that sent them (reddit, facebook, search, ai, buildlog, site-...), otherwise "direct". Tag every link you share so each post gets its own row. itch.io players show as "itch" whatever brought them to itch; itch's own analytics shows its referrers.</p>`;
+    ${list.map(([k, a]) => `<tr style="border-top:1px solid #2f3b2b"><td style="padding:5px 6px">${esc(SRC_NAME[k] || k)}</td><td style="text-align:right;padding:5px 6px"><b>${a.length}</b></td>${[p => play(p) < 120, p => play(p) >= 600, p => (p.best || 1) >= 10, p => span(p) >= 6].map(f => `<td style="text-align:right;padding:5px 6px;white-space:nowrap">${pc(a, f)}</td>`).join('')}</tr>`).join('')}
+  </table></div><p class="sub">Recorded once, when a new game starts on 2.31.1 or later: the <code>?src=</code> tag on the link (for example <code>?src=r-incremental</code>), otherwise the website that sent them (reddit, facebook, search, ai, buildlog, site-...), otherwise "direct". Tag every link you share so each post gets its own row. itch.io players show as itch.io whatever brought them to itch; itch's own analytics shows its referrers. Microsoft Store app players (2.33 on, from 1 Dec 2026) show as Microsoft Store app; Partner Center has the Store's own install figures.</p>`;
 }
 
 function firstHtml(P){
